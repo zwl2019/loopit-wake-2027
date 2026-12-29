@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>WAKE 2027</title>
+  <style>
+    :root {
+      --gold: #ffe29a;
+      --warm-gold: #f4b94c;
+      --frost: #9ce8ff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; -webkit-touch-callout: none;
+      background: #120b09;
+      font-family: "Palatino Linotype", "Book Antiqua", "Georgia", serif;
+      touch-action: none; overscroll-behavior: none;
+    }
+    #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+    /* Frameless Golden Storybook Calligraphy UI */
+    #hud {
+      position: fixed; inset: 0; pointer-events: none; z-index: 10;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+    }
+    .story-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .story-title-wrap {
+      text-shadow: 0 2px 14px rgba(0,0,0,0.88), 0 0 22px rgba(244,185,76,0.45);
+    }
+    .story-kicker {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 10px; font-weight: 800; letter-spacing: 2.4px;
+      color: var(--frost); text-transform: uppercase;
+    }
+    .story-main {
+      font-size: 25px; font-weight: 700; letter-spacing: 1.4px; color: var(--gold);
+      margin-top: 2px; display: flex; align-items: baseline; gap: 10px;
+    }
+    .story-pts {
+      font-family: system-ui, sans-serif; font-size: 14px; font-weight: 900; color: #fff6d6;
+    }
+    .story-sub {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px; font-weight: 700; color: rgba(255,244,218,0.9);
+      margin-top: 3px;
+    }
+    .sound-gem {
+      pointer-events: auto;
+      width: 46px; height: 46px; min-width: 46px; min-height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255,232,170,0.34), rgba(28,18,12,0.82));
+      border: 1.5px solid rgba(255,226,154,0.75);
+      color: var(--gold); font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.55), 0 0 14px rgba(244,185,76,0.3);
+    }
+    .sound-gem:active { transform: scale(0.92); }
+
+    /* 3-Chapter Lantern & Chime Progress Bar */
+    .lantern-row {
+      align-self: center;
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 18px;
+      background: linear-gradient(180deg, rgba(24,15,12,0.72), rgba(14,9,8,0.84));
+      border: 1px solid rgba(255,226,154,0.42);
+      border-radius: 999px;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    }
+    .lantern-pip {
+      width: 11px; height: 11px; transform: rotate(45deg);
+      border: 1.5px solid rgba(156,232,255,0.65);
+      background: rgba(156,232,255,0.16);
+      transition: all 0.3s cubic-bezier(.2,1.4,.4,1);
+    }
+    .lantern-pip.lit {
+      border-color: #fff6cf;
+      background: radial-gradient(circle, #fffbe3, #f4b036);
+      box-shadow: 0 0 12px #ffca57;
+      transform: rotate(45deg) scale(1.22);
+    }
+    .lantern-pip.spire { width: 14px; height: 14px; border-color: rgba(255,226,154,0.9); }
+    .lantern-count {
+      font-family: system-ui, sans-serif;
+      font-size: 11px; font-weight: 800; letter-spacing: 1px;
+      color: var(--gold); margin-left: 4px;
+    }
+
+    /* Visible 38px+ Golden Compass Tilt-Pad Under Thumb! */
+    #compassPad {
+      position: fixed; left: 0; top: 0; width: 92px; height: 92px;
+      margin-left: -46px; margin-top: -46px; border-radius: 50%;
+      border: 2px solid rgba(255, 226, 154, 0.78);
+      background: radial-gradient(circle, rgba(255,226,154,0.22), rgba(156,232,255,0.06));
+      box-shadow: 0 0 22px rgba(244, 185, 76, 0.35);
+      pointer-events: none; z-index: 12; display: none;
+    }
+    #compassKnob {
+      position: absolute; left: 50%; top: 50%; width: 40px; height: 40px;
+      margin-left: -20px; margin-top: -20px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fffbe3, #e5a93c);
+      border: 2px solid #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+
+    /* Non-blocking Floating First-Touch Prompt */
+    #coach {
+      position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
+      transform: translateX(-50%);
+      background: rgba(22, 14, 11, 0.9);
+      border: 1.5px solid rgba(255,226,154,0.75);
+      border-radius: 999px;
+      padding: 9px 18px;
+      color: #fff4d4;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.6px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.65), 0 0 20px rgba(244,185,76,0.25);
+      pointer-events: none; z-index: 14; white-space: normal;
+      width: max-content; max-width: calc(100vw - 24px); text-align: center; line-height: 1.3;
+      padding: 7px 14px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #coach.hide { opacity: 0; transform: translateX(-50%) translateY(12px); }
+
+    #whisper {
+      position: fixed; left: 50%; top: 21%;
+      transform: translate(-50%, -50%) scale(0.9);
+      pointer-events: none; z-index: 15; opacity: 0;
+      color: #fff6d6; font-size: 19px; font-weight: 700; letter-spacing: 1.3px;
+      text-shadow: 0 2px 16px rgba(0,0,0,0.92), 0 0 24px rgba(255,202,87,0.85);
+      text-align: center; white-space: nowrap;
+      transition: opacity 0.24s ease, transform 0.26s cubic-bezier(.2,1.4,.4,1);
+    }
+    #whisper.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    /* Enchanted 2027 Snowglobe Blessing Modal */
+    #modal {
+      position: fixed; inset: 0; z-index: 30;
+      background: radial-gradient(circle at center, rgba(32,20,14,0.82), rgba(10,6,5,0.95));
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    #modal.open { display: flex; }
+    .blessing-card {
+      width: 100%; max-width: 360px;
+      background: linear-gradient(180deg, #241610 0%, #130b08 100%);
+      border: 2px solid var(--warm-gold);
+      border-radius: 22px;
+      padding: 24px 20px 20px; text-align: center; color: #fff7e4;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.85), 0 0 42px rgba(244,185,76,0.34);
+    }
+    .bc-kicker {
+      font-family: system-ui, sans-serif; font-size: 10px; font-weight: 800;
+      letter-spacing: 2.6px; color: var(--frost); text-transform: uppercase;
+    }
+    .bc-title {
+      margin: 8px 0 6px; font-size: 26px; font-weight: 700; color: var(--gold);
+      text-shadow: 0 0 18px rgba(244,185,76,0.55);
+    }
+    .bc-poem {
+      margin: 8px 0 16px; padding: 11px 13px;
+      background: rgba(255,226,154,0.08);
+      border: 1px solid rgba(255,226,154,0.3);
+      border-radius: 14px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12.5px; line-height: 1.48; color: #f8ebd0;
+    }
+    .bc-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px;
+      font-family: system-ui, sans-serif;
+    }
+    .bc-stat {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,226,154,0.22);
+      border-radius: 12px; padding: 8px 4px;
+    }
+    .bc-stat b { display: block; font-size: 16px; color: var(--gold); }
+    .bc-stat span { font-size: 9.5px; color: rgba(255,245,220,0.68); text-transform: uppercase; letter-spacing: 0.8px; }
+    .bc-actions { display: flex; gap: 8px; }
+    #shareBtn {
+      flex: 0 0 34%; min-height: 50px; border: 1.5px solid var(--warm-gold); border-radius: 999px;
+      background: rgba(255,226,154,0.12); color: var(--gold);
+      font-family: system-ui, sans-serif; font-size: 12.5px; font-weight: 900; cursor: pointer;
+    }
+    #againBtn {
+      flex: 1; min-height: 50px; border: none; border-radius: 999px;
+      background: linear-gradient(180deg, #fff0ba, #df9f32);
+      color: #211304;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14.5px; font-weight: 900; letter-spacing: 1.6px; text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(244,185,76,0.45);
+    }
+    #againBtn:active { transform: scale(0.97); }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div id="hud">
+    <div class="story-top">
+      <div class="story-title-wrap">
+        <div class="story-kicker" id="chapterKicker">CHAPTER I &bull; FROSTED HAMLET</div>
+        <div class="story-main"><span>WAKE 2027</span><span class="story-pts" id="ptsVal">0 PTS</span></div>
+        <div class="story-sub" id="questLine">Tilt &amp; flick to melt 6 frozen village landmarks</div>
+      </div>
+      <button class="sound-gem" id="muteBtn" aria-label="Toggle Sound">&#128266;</button>
+    </div>
+
+    <div class="lantern-row" id="pipRow">
+      <div class="lantern-pip" id="lp0"></div>
+      <div class="lantern-pip" id="lp1"></div>
+      <div class="lantern-pip" id="lp2"></div>
+      <div class="lantern-pip" id="lp3"></div>
+      <div class="lantern-pip" id="lp4"></div>
+      <div class="lantern-pip" id="lp5"></div>
+      <div class="lantern-pip spire" id="lp6"></div>
+      <span class="lantern-count" id="countText">CH.1 &bull; 0/6</span>
+    </div>
+  </div>
+
+  <div id="compassPad"><div id="compassKnob"></div></div>
+  <div id="coach">DRAG TO TILT SNOWGLOBE &bull; QUICK FLICK FOR STAR COMET DASH!</div>
+  <div id="whisper">BAKERY COTTAGE AWAKENED!</div>
+
+  <div id="modal">
+    <div class="blessing-card">
+      <div class="bc-kicker" id="bcKicker">2027 KEEPSAKE SNOWGLOBE</div>
+      <div class="bc-title" id="bcTitle">RADIANT DAWN KEEPER</div>
+      <div class="bc-poem" id="bcPoem">
+        Every frozen corner of 2026 melted into warm golden light. May your 2027 glow with wonder, cozy gatherings, and fearless adventures!
+      </div>
+      <div class="bc-stats">
+        <div class="bc-stat"><b id="stScore">0</b><span>Score</span></div>
+        <div class="bc-stat"><b id="stTime">0s</b><span>Clear Time</span></div>
+        <div class="bc-stat"><b id="stBest">0</b><span>Best Pts</span></div>
+      </div>
+      <div class="bc-actions">
+        <button id="shareBtn">SHARE</button>
+        <button id="againBtn">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+
+const safeLSGet = (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const safeLSSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch {} };
+const safeVibrate = (p) => { if (interacted) try { navigator.vibrate?.(p); } catch {} };
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+    const canvas = document.getElementById('stage');
+    const chapterKickerEl = document.getElementById('chapterKicker');
+    const ptsValEl = document.getElementById('ptsVal');
+    const questLineEl = document.getElementById('questLine');
+    const countTextEl = document.getElementById('countText');
+    const compassPad = document.getElementById('compassPad');
+    const compassKnob = document.getElementById('compassKnob');
+    const coachEl = document.getElementById('coach');
+    const whisperEl = document.getElementById('whisper');
+    const muteBtn = document.getElementById('muteBtn');
+    const modalEl = document.getElementById('modal');
+    const shareBtn = document.getElementById('shareBtn');
+    const againBtn = document.getElementById('againBtn');
+    const pipEls = Array.from({ length: 7 }, (_, i) => document.getElementById(`lp${i}`));
+
+    let bestScore = Number(safeLSGet('w2027_best') || 0);
+
+    // --- Celesta Music-Box & Ice-Crystal Chime Synth ---
+    let audioCtx = null;
+    let muted = false;
+    function ensureAudio() {
+      if (muted || !interacted) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function chime(freq, dur = 0.45, vol = 0.14) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const harmonic = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      harmonic.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      harmonic.frequency.setValueAtTime(freq * 2, t);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      osc.connect(g);
+      harmonic.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      harmonic.start(t);
+      osc.stop(t + dur);
+      harmonic.stop(t + dur * 0.6);
+    }
+    const SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1318.5];
+    function sfxAwaken(idx) {
+      const root = SCALE[idx % SCALE.length];
+      chime(root, 0.52, 0.16);
+      setTimeout(() => chime(root * 1.25, 0.45, 0.12), 70);
+      setTimeout(() => chime(root * 1.5, 0.5, 0.12), 140);
+    }
+    function sfxGrand2027() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+        setTimeout(() => chime(f, 0.72, 0.15), i * 80);
+      });
+    }
+
+    muteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      muted = !muted;
+      muteBtn.innerHTML = muted ? '&#128263;' : '&#128266;';
+      if (!muted) ensureAudio();
+    });
+
+    // --- Procedural Fireplace Bokeh, Brass 2027 Plaque & Glitter Sprites ---
+    function makeFireplaceBokehTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const bg = ctx.createRadialGradient(256, 320, 30, 256, 256, 360);
+      bg.addColorStop(0, '#3e1e11');
+      bg.addColorStop(0.5, '#1d1014');
+      bg.addColorStop(1, '#09070d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 512);
+
+      const bokehColors = [
+        'rgba(255, 198, 105, 0.24)',
+        'rgba(255, 142, 68, 0.19)',
+        'rgba(255, 236, 175, 0.22)',
+        'rgba(120, 212, 255, 0.14)'
+      ];
+      for (let i = 0; i < 42; i++) {
+        const x = (i * 97 + 40) % 512;
+        const y = (i * 67 + 25) % 460;
+        const r = 14 + (i % 5) * 11;
+        const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+        g.addColorStop(0, bokehColors[i % bokehColors.length]);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    function makeBrassPlaqueTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 192;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 192);
+      g.addColorStop(0, '#f4cb72');
+      g.addColorStop(0.5, '#c89132');
+      g.addColorStop(1, '#8c5d16');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 192);
+      ctx.strokeStyle = '#fff0be';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 18, 1004, 156);
+      ctx.fillStyle = '#2d1a04';
+      ctx.font = 'bold 64px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✦  WELCOME 2027  •  NEW DAWN  •  WELCOME 2027  ✦', 512, 98);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = THREE.RepeatWrapping;
+      return t;
+    }
+
+    function makeSoftSparkTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.35, 'rgba(255,234,175,0.85)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeGlassHighlightTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.strokeStyle = 'rgba(255, 252, 240, 0.52)';
+      ctx.lineWidth = 18;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(128, 128, 92, -Math.PI * 0.82, -Math.PI * 0.42);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(185, 238, 255, 0.26)';
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.arc(128, 128, 98, Math.PI * 0.18, Math.PI * 0.48);
+      ctx.stroke();
+      return new THREE.CanvasTexture(c);
+    }
+
+    // --- Three.js Macro Studio Renderer + UnrealBloomPass ---
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = makeFireplaceBokehTexture();
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 80);
+    camera.position.set(0, 5.8, 14.2);
+    camera.lookAt(0, 0.15, 0);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.64, 0.42, 0.75);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+    let useBloom = true;
+
+    scene.add(new THREE.HemisphereLight('#ffdca8', '#1d2742', 0.92));
+    const warmKey = new THREE.DirectionalLight('#ffdfaa', 2.05);
+    warmKey.position.set(5, 10, 8);
+    scene.add(warmKey);
+    const frostRim = new THREE.DirectionalLight('#7ce2ff', 1.15);
+    frostRim.position.set(-7, 5, -5);
+    scene.add(frostRim);
+
+    const mantelMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(8.5, 9.0, 0.8, 40),
+      new THREE.MeshStandardMaterial({ color: '#2b1911', roughness: 0.55, metalness: 0.1 })
+    );
+    mantelMesh.position.y = -4.15;
+    scene.add(mantelMesh);
+
+    // --- Tilting Snowglobe Master Pivot ---
+    const GLOBE_R = 4.45;
+    const VILLAGE_R = 3.68;
+    const globePivot = new THREE.Group();
+    scene.add(globePivot);
+
+    const pedProfile = [
+      new THREE.Vector2(0.0, -3.75),
+      new THREE.Vector2(3.95, -3.75),
+      new THREE.Vector2(4.05, -3.35),
+      new THREE.Vector2(3.55, -2.95),
+      new THREE.Vector2(3.42, -2.15),
+      new THREE.Vector2(3.82, -1.65),
+      new THREE.Vector2(3.55, -1.25),
+      new THREE.Vector2(0.0, -1.25)
+    ];
+    const brassBaseMat = new THREE.MeshStandardMaterial({ color: '#e5b254', metalness: 0.86, roughness: 0.22 });
+    globePivot.add(new THREE.Mesh(new THREE.LatheGeometry(pedProfile, 44), brassBaseMat));
+
+    const plaqueRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.48, 3.48, 0.72, 44, 1, true),
+      new THREE.MeshStandardMaterial({ map: makeBrassPlaqueTexture(), metalness: 0.8, roughness: 0.25 })
+    );
+    plaqueRing.position.y = -2.52;
+    globePivot.add(plaqueRing);
+
+    const snowBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.05, 3.55, 1.1, 40),
+      new THREE.MeshStandardMaterial({ color: '#dce9f8', roughness: 0.58, metalness: 0.06 })
+    );
+    snowBase.position.y = -1.65;
+    globePivot.add(snowBase);
+
+    const streamMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.06, 7.2),
+      new THREE.MeshPhysicalMaterial({ color: '#8fe4ff', roughness: 0.08, metalness: 0.25, clearcoat: 1.0 })
+    );
+    streamMesh.position.set(0.35, -1.08, 0);
+    streamMesh.rotation.y = 0.35;
+    globePivot.add(streamMesh);
+
+    const bridgeGroup = new THREE.Group();
+    bridgeGroup.position.set(0.35, -1.06, 1.05);
+    bridgeGroup.rotation.y = 0.35;
+    const bridgeArch = new THREE.Mesh(
+      new THREE.TorusGeometry(0.62, 0.18, 10, 20, Math.PI),
+      new THREE.MeshStandardMaterial({ color: '#8a8f9e', roughness: 0.7 })
+    );
+    bridgeArch.scale.set(1.1, 0.55, 1.4);
+    bridgeGroup.add(bridgeArch);
+    globePivot.add(bridgeGroup);
+
+    // Shimmering Aurora Borealis Ribbon Inside Upper Dome (Unfurls in Chapter II!)
+    const auroraPts = [];
+    for (let i = 0; i <= 20; i++) {
+      const t = (i / 20 - 0.5) * 5.2;
+      auroraPts.push(new THREE.Vector3(t, 2.2 + Math.sin(i * 0.6) * 0.28, -1.2 + Math.cos(i * 0.5) * 0.8));
+    }
+    const auroraRibbon = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(auroraPts), 36, 0.18, 8, false),
+      new THREE.MeshBasicMaterial({ color: '#5ef2ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
+    );
+    globePivot.add(auroraRibbon);
+
+    function addSnowPine(x, z, scale = 1) {
+      const p = new THREE.Group();
+      p.position.set(x, -1.1, z);
+      p.scale.setScalar(scale);
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.11, 0.35, 8),
+        new THREE.MeshStandardMaterial({ color: '#4d311d', roughness: 0.8 })
+      );
+      trunk.position.y = 0.16;
+      p.add(trunk);
+      const foliageMat = new THREE.MeshStandardMaterial({ color: '#1d5647', roughness: 0.65 });
+      const snowCapMat = new THREE.MeshStandardMaterial({ color: '#f3f8ff', roughness: 0.5 });
+      for (let tier = 0; tier < 3; tier++) {
+        const r = 0.42 - tier * 0.1;
+        const h = 0.48;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), foliageMat);
+        cone.position.y = 0.42 + tier * 0.28;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.72, h * 0.45, 10), snowCapMat);
+        cap.position.y = 0.54 + tier * 0.28;
+        p.add(cone, cap);
+      }
+      globePivot.add(p);
+    }
+    [
+      [-3.1, -1.5, 1.05], [3.15, -1.35, 0.95], [-2.85, 1.95, 0.9],
+      [2.9, 2.0, 1.0], [0.0, -3.35, 1.1], [-1.35, -3.1, 0.85]
+    ].forEach(([x, z, s]) => addSnowPine(x, z, s));
+
+    // --- 7 Interactive Miniature Landmarks ---
+    const frostShellMatTemplate = new THREE.MeshPhysicalMaterial({
+      color: '#8ae8ff', emissive: '#1d769e', emissiveIntensity: 0.32,
+      roughness: 0.12, metalness: 0.1, transmission: 0.55, transparent: true, opacity: 0.72
+    });
+
+    const landmarks = [];
+    function createLandmark(idx, name, x, z, isCenterSpire = false) {
+      const root = new THREE.Group();
+      root.position.set(x, -1.08, z);
+
+      const darkWinMat = new THREE.MeshStandardMaterial({
+        color: '#253248', emissive: '#101b2d', emissiveIntensity: 0.2, roughness: 0.3
+      });
+      const roofMat = new THREE.MeshStandardMaterial({ color: '#6b382c', roughness: 0.55 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: '#e9dcc7', roughness: 0.62 });
+      let kineticPart = null;
+
+      if (isCenterSpire) {
+        const towerBase = new THREE.Mesh(new RoundedBoxGeometry(0.92, 1.35, 0.92, 3, 0.08), wallMat);
+        towerBase.position.y = 0.67;
+        const belfry = new THREE.Mesh(new RoundedBoxGeometry(0.72, 0.68, 0.72, 3, 0.06), brassBaseMat);
+        belfry.position.y = 1.62;
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.54, 1.15, 8), roofMat);
+        spire.position.y = 2.48;
+        const starCrown = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), darkWinMat);
+        starCrown.position.y = 3.16;
+        kineticPart = starCrown;
+
+        for (let side = 0; side < 4; side++) {
+          const clockDial = new THREE.Mesh(new THREE.CircleGeometry(0.22, 16), darkWinMat);
+          const ang = (side * Math.PI) / 2;
+          clockDial.position.set(Math.sin(ang) * 0.37, 1.62, Math.cos(ang) * 0.37);
+          clockDial.rotation.y = ang;
+          root.add(clockDial);
+        }
+        root.add(towerBase, belfry, spire, starCrown);
+      } else if (idx === 4) {
+        const standL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.15, 8), brassBaseMat);
+        standL.position.set(0, 0.55, -0.18);
+        const standR = standL.clone();
+        standR.position.z = 0.18;
+        const wheel = new THREE.Group();
+        wheel.position.set(0, 1.08, 0);
+        wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.055, 10, 24), brassBaseMat));
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2;
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.04, 0.04), brassBaseMat);
+          spoke.rotation.z = a;
+          const cab = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.18, 0.18, 2, 0.04), darkWinMat);
+          cab.position.set(Math.cos(a) * 0.68, Math.sin(a) * 0.68, 0);
+          wheel.add(spoke, cab);
+        }
+        kineticPart = wheel;
+        root.add(standL, standR, wheel);
+      } else if (idx === 2) {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.46, 1.05, 14), wallMat);
+        body.position.y = 0.52;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.48, 14), roofMat);
+        cap.position.y = 1.24;
+        const sails = new THREE.Group();
+        sails.position.set(0, 0.88, 0.44);
+        for (let b = 0; b < 4; b++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.92, 0.03), darkWinMat);
+          blade.rotation.z = (b * Math.PI) / 4;
+          sails.add(blade);
+        }
+        kineticPart = sails;
+        root.add(body, cap, sails);
+      } else {
+        const h = idx === 3 ? 0.92 : 0.68;
+        const cabin = new THREE.Mesh(new RoundedBoxGeometry(0.76, h, 0.68, 3, 0.06), wallMat);
+        cabin.position.y = h * 0.5;
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.66, 0.58, 4), roofMat);
+        roof.position.y = h + 0.26;
+        roof.rotation.y = Math.PI * 0.25;
+        const snowRoof = new THREE.Mesh(
+          new THREE.ConeGeometry(0.62, 0.34, 4),
+          new THREE.MeshStandardMaterial({ color: '#f6faff', roughness: 0.5 })
+        );
+        snowRoof.position.y = h + 0.38;
+        snowRoof.rotation.y = Math.PI * 0.25;
+
+        const winFront = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.72), darkWinMat);
+        winFront.position.y = h * 0.48;
+        const winSide = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.26, 0.34), darkWinMat);
+        winSide.position.y = h * 0.48;
+        root.add(cabin, roof, snowRoof, winFront, winSide);
+      }
+
+      const frostMat = frostShellMatTemplate.clone();
+      const shellR = isCenterSpire ? 1.05 : 0.78;
+      const frostShell = new THREE.Mesh(new THREE.IcosahedronGeometry(shellR, 1), frostMat);
+      frostShell.position.y = isCenterSpire ? 1.35 : 0.62;
+      root.add(frostShell);
+
+      const warmGlow = new THREE.PointLight('#ffbe4d', 0, 4.2, 1.8);
+      warmGlow.position.set(0, isCenterSpire ? 1.8 : 0.75, 0);
+      root.add(warmGlow);
+
+      globePivot.add(root);
+
+      const entry = {
+        idx, name, x, z,
+        hitRadius: isCenterSpire ? 0.92 : 0.76,
+        isCenterSpire,
+        locked: isCenterSpire,
+        lit: false,
+        bellHits: 0,
+        bellCd: 0,
+        root, frostShell, winMat: darkWinMat, warmGlow, kineticPart
+      };
+      landmarks.push(entry);
+      return entry;
+    }
+
+    const ringDefs = [
+      ['BAKERY COTTAGE',    -2.15,  1.25],
+      ['LANTERN CHAPEL',     2.15,  1.25],
+      ['PINE WINDMILL',     -2.35, -1.05],
+      ['COZY BOOKSHOP',      2.35, -1.05],
+      ['STAR FERRIS WHEEL',  0.0,  -2.35],
+      ['HARBOR TAVERN',     -0.25,  2.42]
+    ];
+    ringDefs.forEach(([nm, lx, lz], i) => createLandmark(i, nm, lx, lz, false));
+    const centerSpire = createLandmark(6, '2027 GRAND CLOCKTOWER', 0, 0, true);
+
+    // --- Chapter II Golden Music-Box Chime Notes + Roaming 2026 Frost Whirls ---
+    const chimeNotes = [];
+    function spawnChimeNotes() {
+      while (chimeNotes.length) globePivot.remove(chimeNotes.pop().mesh);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.5;
+        const r = 1.65 + (i % 2) * 1.15;
+        const g = new THREE.Group();
+        const gem = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.28, 0),
+          new THREE.MeshStandardMaterial({ color: '#fff6c4', emissive: '#ffaa1d', emissiveIntensity: 1.8 })
+        );
+        const halo = new THREE.Mesh(
+          new THREE.TorusGeometry(0.4, 0.04, 8, 20),
+          new THREE.MeshBasicMaterial({ color: '#5ef2ff' })
+        );
+        g.add(gem, halo);
+        const nx = Math.cos(a) * r, nz = Math.sin(a) * r;
+        g.position.set(nx, -0.7, nz);
+        globePivot.add(g);
+        chimeNotes.push({ x: nx, z: nz, mesh: g, collected: false, phase: i });
+      }
+    }
+
+    // Roaming 2026 Frost Whirls (Shatter with Star Dash for +180 Bonus!)
+    const frostWhirls = [];
+    for (let i = 0; i < 2; i++) {
+      const m = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.32, 0),
+        new THREE.MeshStandardMaterial({ color: '#7ce2ff', emissive: '#1982c4', emissiveIntensity: 1.1 })
+      );
+      globePivot.add(m);
+      frostWhirls.push({ ang: i * Math.PI, r: 1.55, mesh: m, respawn: 0 });
+    }
+
+    // --- Blazing Golden Star-Comet Orb + Ribbon Trail ---
+    const sparkTex = makeSoftSparkTexture();
+    const starOrbMat = new THREE.MeshStandardMaterial({
+      color: '#fffbe0', emissive: '#ffae2b', emissiveIntensity: 2.3, roughness: 0.1
+    });
+    const starOrbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 24), starOrbMat);
+    starOrbMesh.add(new THREE.PointLight('#ffc44d', 12, 6.5, 1.6));
+    globePivot.add(starOrbMesh);
+
+    const orbTrail = [];
+    for (let i = 0; i < 10; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: sparkTex, color: i % 2 === 0 ? '#ffd978' : '#ffffff',
+        blending: THREE.AdditiveBlending, transparent: true, opacity: 0.62 * (1 - i / 10)
+      }));
+      const sc = 0.78 * (1 - i / 11);
+      sp.scale.set(sc, sc, 1);
+      globePivot.add(sp);
+      orbTrail.push(sp);
+    }
+
+    // --- 320 Swirling Snow & Golden Glitter Particles Inside the Dome ---
+    const SNOW_COUNT = 320;
+    const snowPositions = new Float32Array(SNOW_COUNT * 3);
+    const snowColors = new Float32Array(SNOW_COUNT * 3);
+    const snowVel = [];
+    for (let i = 0; i < SNOW_COUNT; i++) {
+      const u = Math.random();
+      const th = Math.random() * Math.PI * 2;
+      const rr = Math.cbrt(u) * 3.85;
+      const py = -0.9 + Math.random() * 4.1;
+      const maxHoriz = Math.sqrt(Math.max(0.2, 4.1 * 4.1 - py * py));
+      snowPositions[i * 3] = Math.cos(th) * Math.min(rr, maxHoriz);
+      snowPositions[i * 3 + 1] = py;
+      snowPositions[i * 3 + 2] = Math.sin(th) * Math.min(rr, maxHoriz);
+      snowColors[i * 3] = 0.85; snowColors[i * 3 + 1] = 0.94; snowColors[i * 3 + 2] = 1.0;
+      snowVel.push({
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: -0.45 - Math.random() * 0.55,
+        vz: (Math.random() - 0.5) * 0.4
+      });
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+    snowGeo.setAttribute('color', new THREE.BufferAttribute(snowColors, 3));
+    const snowPoints = new THREE.Points(
+      snowGeo,
+      new THREE.PointsMaterial({
+        size: 0.22, map: sparkTex, vertexColors: true, transparent: true,
+        opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending
+      })
+    );
+    globePivot.add(snowPoints);
+
+    // Optical Crystal Glass Dome + Specular Sheen
+    const glassDome = new THREE.Mesh(
+      new THREE.SphereGeometry(GLOBE_R, 48, 36, 0, Math.PI * 2, 0, Math.PI * 0.66),
+      new THREE.MeshPhysicalMaterial({
+        color: '#e8f7ff', roughness: 0.04, metalness: 0.05,
+        clearcoat: 1.0, clearcoatRoughness: 0.04, transparent: true, opacity: 0.19, depthWrite: false
+      })
+    );
+    glassDome.position.y = 0.22;
+    globePivot.add(glassDome);
+
+    const glassSheen = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlassHighlightTexture(), transparent: true, opacity: 0.72, depthWrite: false
+    }));
+    glassSheen.scale.set(9.1, 9.1, 1);
+    glassSheen.position.set(0, 0.32, 0.2);
+    scene.add(glassSheen);
+
+    const bursts = [];
+    function spawnIceBurst(x, y, z, goldRatio = 0.5, count = 20) {
+      for (let i = 0; i < count; i++) {
+        const isGold = Math.random() < goldRatio;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: sparkTex, color: isGold ? '#ffd86b' : '#94f0ff',
+          blending: THREE.AdditiveBlending, transparent: true, opacity: 1
+        }));
+        const s = 0.28 + Math.random() * 0.34;
+        sp.scale.set(s, s, 1);
+        sp.position.set(x, y, z);
+        globePivot.add(sp);
+        const a = Math.random() * Math.PI * 2;
+        const spd = 1.6 + Math.random() * 3.4;
+        bursts.push({
+          sp, vx: Math.cos(a) * spd, vy: 1.4 + Math.random() * 2.8, vz: Math.sin(a) * spd,
+          life: 0, maxLife: 0.65 + Math.random() * 0.35
+        });
+      }
+    }
+
+    // --- 3-Chapter Progression & Star-Comet Dash Physics ---
+    let chapter = 1; // 1: Melt 6 Cottages -> 2: Collect 6 Aurora Notes -> 3: Chime 2027 Spire 3x!
+    let score = 0;
+    let litCount = 0;
+    let notesCollected = 0;
+    let elapsedSec = 0;
+    let tiltX = 0, tiltZ = 0, targetTiltX = 0, targetTiltZ = 0;
+    let orb = { x: 0, z: 1.55, vx: 0, vz: 0, r: 0.34, dashT: 0 };
+    let gameWon = false, interacted = false, whisperTimer = 0;
+    let hitStop = 0, camShake = 0;
+
+    function showWhisper(txt) {
+      whisperEl.textContent = txt;
+      whisperEl.classList.add('show');
+      whisperTimer = 1.45;
+    }
+
+    function updateSnowColors(ratioLit) {
+      const colAttr = snowGeo.getAttribute('color');
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        if ((i / SNOW_COUNT) < ratioLit) colAttr.setXYZ(i, 1.0, 0.86, 0.45);
+        else colAttr.setXYZ(i, 0.82, 0.94, 1.0);
+      }
+      colAttr.needsUpdate = true;
+    }
+
+    function syncHUD() {
+      ptsValEl.textContent = `${score.toLocaleString('en-US')} PTS`;
+      landmarks.forEach((lm, i) => { pipEls[i].classList.toggle('lit', lm.lit); });
+
+      if (chapter === 1) {
+        chapterKickerEl.textContent = 'CHAPTER I • FROSTED HAMLET';
+        countTextEl.textContent = `CH.1 • ${litCount}/6`;
+        questLineEl.textContent = `Melt ${6 - litCount} more frozen cottage${6 - litCount === 1 ? '' : 's'} with the Star Orb`;
+      } else if (chapter === 2) {
+        chapterKickerEl.textContent = 'CHAPTER II • AURORA MELODY';
+        countTextEl.textContent = `CH.2 • ${notesCollected}/6`;
+        questLineEl.textContent = `Collect ${6 - notesCollected} floating Golden Chime Note${6 - notesCollected === 1 ? '' : 's'}!`;
+      } else {
+        chapterKickerEl.textContent = 'CHAPTER III • 2027 GRAND BELLS';
+        countTextEl.textContent = `BELLS • ${centerSpire.bellHits}/3`;
+        questLineEl.textContent = gameWon
+          ? `HAPPY 2027! Every lantern & aurora star shines!`
+          : `Ring the Central 2027 Clocktower ${3 - centerSpire.bellHits} more time${3 - centerSpire.bellHits === 1 ? '' : 's'}!`;
+      }
+    }
+
+    function awakenLandmark(lm) {
+      lm.lit = true;
+      lm.frostShell.visible = false;
+      lm.winMat.color.set('#fff3bd');
+      lm.winMat.emissive.set('#ffaa28');
+      lm.winMat.emissiveIntensity = 1.85;
+      lm.warmGlow.intensity = 6.5;
+
+      litCount++;
+      score += 350;
+      hitStop = 0.04; camShake = 0.18;
+      safeVibrate(14);
+      updateSnowColors((litCount / 6) * 0.5);
+      spawnIceBurst(lm.x, 0.1, lm.z, 0.65, 22);
+      sfxAwaken(litCount - 1);
+      showWhisper(`${lm.name} +350!`);
+
+      if (litCount === 6 && chapter === 1) {
+        chapter = 2;
+        spawnChimeNotes();
+        setTimeout(() => {
+          if (!gameWon) showWhisper('CHAPTER II • COLLECT 6 AURORA NOTES!');
+          syncHUD();
+        }, 850);
+      }
+      syncHUD();
+    }
+
+    function ring2027Clocktower() {
+      if (centerSpire.bellCd > 0 || gameWon) return;
+      centerSpire.bellCd = 0.75;
+      centerSpire.bellHits++;
+      score += 600;
+      hitStop = 0.05; camShake = 0.28;
+      safeVibrate([16, 30, 16]);
+      spawnIceBurst(0, 1.4, 0, 1.0, 28);
+      sfxAwaken(4 + centerSpire.bellHits);
+
+      if (centerSpire.bellHits < 3) {
+        centerSpire.frostShell.scale.setScalar(1 - centerSpire.bellHits * 0.2);
+        showWhisper(`🔔 2027 BELL CHIME ${centerSpire.bellHits}/3 +600!`);
+      } else {
+        centerSpire.lit = true;
+        centerSpire.frostShell.visible = false;
+        centerSpire.winMat.color.set('#fff3bd');
+        centerSpire.winMat.emissive.set('#ffaa28');
+        centerSpire.winMat.emissiveIntensity = 2.2;
+        centerSpire.warmGlow.intensity = 16;
+        score += 1200;
+        updateSnowColors(1.0);
+        sfxGrand2027();
+        showWhisper('HAPPY NEW YEAR 2027!');
+        gameWon = true;
+        compassPad.style.display = 'none';
+        setTimeout(openBlessingCard, 1050);
+      }
+      syncHUD();
+    }
+
+    function openBlessingCard() {
+      if (score > bestScore) {
+        bestScore = score;
+        safeLSSet('w2027_best', String(bestScore));
+      }
+      const titles = [
+        ['2027 AURORA GUARDIAN', 'Breathtaking warmth! Your Star-Comet melted 2026 frost and rang in 2027 in record time—expect radiant breakthroughs ahead!'],
+        ['2027 HEARTHSIDE DREAMER', 'Every cozy cottage, aurora ribbon, and golden bell now glows with 2027 warmth! May the new year wrap your days in magic.']
+      ];
+      const pick = elapsedSec <= 55 ? titles[0] : titles[1];
+      document.getElementById('bcKicker').textContent = `2027 SNOWGLOBE • ${Math.round(elapsedSec)}s CLEAR`;
+      document.getElementById('bcTitle').textContent = pick[0];
+      document.getElementById('bcPoem').textContent = pick[1];
+      document.getElementById('stScore').textContent = score.toLocaleString('en-US');
+      document.getElementById('stTime').textContent = `${Math.max(1, Math.round(elapsedSec))}s`;
+      document.getElementById('stBest').textContent = bestScore.toLocaleString('en-US');
+      modalEl.classList.add('open');
+    }
+
+    shareBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ensureAudio();
+      const txt = `🔮 WAKE 2027: Awakened all 3 Snowglobe Chapters & scored ${score.toLocaleString('en-US')} PTS in ${Math.round(elapsedSec)}s!`;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+      shareBtn.textContent = 'COPIED!';
+      chime(1046.5, 0.3, 0.16);
+      setTimeout(() => { shareBtn.textContent = 'SHARE'; }, 1600);
+    });
+
+    function resetGlobe() {
+      while (chimeNotes.length) globePivot.remove(chimeNotes.pop().mesh);
+      chapter = 1;
+      score = 0;
+      litCount = 0;
+      notesCollected = 0;
+      elapsedSec = 0;
+      gameWon = false;
+      targetTiltX = 0; targetTiltZ = 0; tiltX = 0; tiltZ = 0;
+      orb = { x: 0, z: 1.55, vx: 0.8, vz: -0.6, r: 0.34, dashT: 0 };
+      auroraRibbon.material.opacity = 0;
+      modalEl.classList.remove('open');
+
+      landmarks.forEach((lm) => {
+        lm.lit = false;
+        lm.locked = lm.isCenterSpire;
+        lm.bellHits = 0;
+        lm.bellCd = 0;
+        lm.frostShell.visible = true;
+        lm.frostShell.scale.setScalar(1);
+        lm.frostShell.material.color.set('#8ae8ff');
+        lm.frostShell.material.emissive.set('#1d769e');
+        lm.frostShell.material.emissiveIntensity = 0.32;
+        lm.winMat.color.set('#253248');
+        lm.winMat.emissive.set('#101b2d');
+        lm.winMat.emissiveIntensity = 0.2;
+        lm.warmGlow.intensity = 0;
+      });
+      updateSnowColors(0);
+      syncHUD();
+    }
+
+    againBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      interacted = true;
+      ensureAudio();
+      resetGlobe();
+    });
+
+    // --- Visible Golden Compass Tilt-Pad + Quick-Flick Star Comet Dash! ---
+    let pointerActive = false;
+    let anchorX = 0, anchorY = 0, lastX = 0, lastY = 0, downTime = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (gameWon) return;
+      if (!interacted) {
+        interacted = true;
+        coachEl.classList.add('hide');
+      }
+      ensureAudio();
+      pointerActive = true;
+      anchorX = lastX = e.clientX;
+      anchorY = lastY = e.clientY;
+      downTime = performance.now();
+
+      compassPad.style.display = 'block';
+      compassPad.style.left = `${e.clientX}px`;
+      compassPad.style.top = `${e.clientY}px`;
+      compassKnob.style.transform = 'translate(0px, 0px)';
+
+      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+      targetTiltX = THREE.MathUtils.clamp(nx * 0.44, -0.42, 0.42);
+      targetTiltZ = THREE.MathUtils.clamp(ny * 0.44, -0.42, 0.42);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!pointerActive || gameWon) return;
+      lastX = e.clientX; lastY = e.clientY;
+      const rdx = e.clientX - anchorX, rdy = e.clientY - anchorY;
+      const dist = Math.hypot(rdx, rdy), cl = dist > 32 ? 32 / dist : 1;
+      compassKnob.style.transform = `translate(${(rdx * cl).toFixed(1)}px, ${(rdy * cl).toFixed(1)}px)`;
+
+      const dx = rdx / Math.max(200, window.innerWidth * 0.4);
+      const dy = rdy / Math.max(200, window.innerHeight * 0.35);
+      const nx = (e.clientX / window.innerWidth - 0.5) * 1.4;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 1.4;
+      targetTiltX = THREE.MathUtils.clamp(dx * 0.58 + nx * 0.24, -0.46, 0.46);
+      targetTiltZ = THREE.MathUtils.clamp(dy * 0.58 + ny * 0.24, -0.46, 0.46);
+    });
+
+    function releaseTilt() {
+      if (!pointerActive) return;
+      pointerActive = false;
+      compassPad.style.display = 'none';
+
+      // Signature S-Grade Feel: Quick Flick Launches a Blazing Star-Comet Dash!
+      const fdx = lastX - anchorX, fdy = lastY - anchorY;
+      const fDist = Math.hypot(fdx, fdy);
+      if (!gameWon && fDist > 18 && (performance.now() - downTime) < 380) {
+        orb.vx += (fdx / fDist) * 7.8;
+        orb.vz += (fdy / fDist) * 7.8;
+        orb.dashT = 0.55;
+        chime(783.99, 0.22, 0.12);
+      }
+
+      targetTiltX *= 0.3;
+      targetTiltZ *= 0.3;
+    }
+    window.addEventListener('pointerup', releaseTilt);
+    window.addEventListener('pointercancel', releaseTilt);
+
+    window.addEventListener('deviceorientation', (ev) => {
+      if (pointerActive || gameWon || ev.gamma == null || ev.beta == null) return;
+      targetTiltX = THREE.MathUtils.clamp(ev.gamma / 42, -0.4, 0.4);
+      targetTiltZ = THREE.MathUtils.clamp((ev.beta - 40) / 42, -0.4, 0.4);
+    });
+
+    let baseCamY = 5.6, baseCamZ = 13.8;
+    function onResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      const extraDist = Math.max(0, (0.6 - camera.aspect) * 16.5);
+      baseCamY = 5.6 + extraDist * 0.22;
+      baseCamZ = 13.8 + extraDist;
+      camera.position.set(0, baseCamY, baseCamZ);
+      camera.lookAt(0, -0.35, 0);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+    onResize();
+
+    let paused = false;
+    document.addEventListener('visibilitychange', () => {
+      paused = document.hidden;
+      if (paused && audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+    });
+
+    resetGlobe();
+
+    let lastTime = performance.now();
+    let avgDt = 0.016;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const rawDt = (now - lastTime) / 1000;
+      lastTime = now;
+      if (paused) return;
+      const dt = Math.min(rawDt, 0.05);
+
+      avgDt = avgDt * 0.92 + Math.min(rawDt, 0.1) * 0.08;
+      if (avgDt > 0.028 && useBloom) useBloom = false;
+
+      if (hitStop > 0) {
+        hitStop -= dt;
+        if (useBloom) composer.render(); else renderer.render(scene, camera);
+        return;
+      }
+
+      if (!gameWon && interacted) elapsedSec += dt;
+      if (centerSpire.bellCd > 0) centerSpire.bellCd -= dt;
+      if (orb.dashT > 0) orb.dashT -= dt;
+
+      // Aurora ribbon shimmer in Chapter 2 & 3!
+      if (chapter >= 2) {
+        auroraRibbon.material.opacity = THREE.MathUtils.lerp(auroraRibbon.material.opacity, 0.45, dt * 2.5);
+        auroraRibbon.position.y = Math.sin(now * 0.002) * 0.14;
+      }
+
+      const prevTiltX = tiltX, prevTiltZ = tiltZ;
+      tiltX += (targetTiltX - tiltX) * Math.min(1, dt * 7.8);
+      tiltZ += (targetTiltZ - tiltZ) * Math.min(1, dt * 7.8);
+
+      globePivot.rotation.z = -tiltX * 0.68;
+      globePivot.rotation.x = tiltZ * 0.68;
+      plaqueRing.rotation.y += dt * 0.14;
+
+      if (interacted && !gameWon) {
+        const grav = 19.2;
+        orb.vx += tiltX * grav * dt;
+        orb.vz += tiltZ * grav * dt;
+        orb.vx *= Math.pow(0.42, dt);
+        orb.vz *= Math.pow(0.42, dt);
+
+        orb.x += orb.vx * dt;
+        orb.z += orb.vz * dt;
+      }
+
+      const distFromCenter = Math.hypot(orb.x, orb.z);
+      if (distFromCenter > VILLAGE_R) {
+        const nx = orb.x / distFromCenter, nz = orb.z / distFromCenter;
+        orb.x = nx * VILLAGE_R; orb.z = nz * VILLAGE_R;
+        const dot = orb.vx * nx + orb.vz * nz;
+        if (dot > 0) {
+          orb.vx -= 1.65 * dot * nx; orb.vz -= 1.65 * dot * nz;
+          chime(880, 0.1, 0.04);
+        }
+      }
+
+      // Roaming 2026 Frost Whirls (Shatterable for Bonus!)
+      for (const fw of frostWhirls) {
+        if (fw.respawn > 0) {
+          fw.respawn -= dt;
+          fw.mesh.visible = false;
+          continue;
+        }
+        fw.mesh.visible = !gameWon;
+        fw.ang += dt * 0.95;
+        const fx = Math.cos(fw.ang) * fw.r, fz = Math.sin(fw.ang) * fw.r;
+        fw.mesh.position.set(fx, -0.78, fz);
+        fw.mesh.rotation.y += dt * 3;
+        if (interacted && !gameWon && Math.hypot(orb.x - fx, orb.z - fz) < 0.66) {
+          fw.respawn = 4.5;
+          score += 180;
+          spawnIceBurst(fx, -0.5, fz, 0.3, 14);
+          chime(987.77, 0.25, 0.12);
+          showWhisper('❄️ 2026 FROST SHATTERED +180!');
+          syncHUD();
+        }
+      }
+
+      // Chapter II Chime Note Collection
+      if (interacted && chapter === 2) {
+        for (const cn of chimeNotes) {
+          if (cn.collected) continue;
+          cn.mesh.rotation.y += dt * 2.6;
+          cn.mesh.position.y = -0.68 + Math.sin(now * 0.004 + cn.phase) * 0.12;
+          if (Math.hypot(orb.x - cn.x, orb.z - cn.z) < 0.72) {
+            cn.collected = true;
+            cn.mesh.visible = false;
+            notesCollected++;
+            score += 260;
+            safeVibrate(10);
+            chime(SCALE[notesCollected % SCALE.length] * 1.5, 0.38, 0.15);
+            spawnIceBurst(cn.x, -0.4, cn.z, 0.9, 14);
+            updateSnowColors(0.5 + (notesCollected / 6) * 0.35);
+
+            if (notesCollected >= 6) {
+              chapter = 3;
+              centerSpire.locked = false;
+              centerSpire.frostShell.material.color.set('#ffe48f');
+              centerSpire.frostShell.material.emissive.set('#ff9d1c');
+              centerSpire.frostShell.material.emissiveIntensity = 0.95;
+              showWhisper('🔔 2027 CLOCKTOWER UNLOCKED! RING IT 3X!');
+            } else {
+              showWhisper(`🎵 AURORA NOTE ${notesCollected}/6 +260!`);
+            }
+            syncHUD();
+          }
+        }
+      }
+
+      // Landmark Collisions
+      for (const lm of landmarks) {
+        const dx = orb.x - lm.x, dz = orb.z - lm.z;
+        const d = Math.hypot(dx, dz);
+        const minD = orb.r + lm.hitRadius;
+        if (interacted && d < minD) {
+          const nx = dx / Math.max(0.001, d), nz = dz / Math.max(0.001, d);
+          orb.x = lm.x + nx * minD; orb.z = lm.z + nz * minD;
+          orb.vx = nx * Math.max(4.0, Math.hypot(orb.vx, orb.vz) * 0.85);
+          orb.vz = nz * Math.max(4.0, Math.hypot(orb.vx, orb.vz) * 0.85);
+
+          if (lm.isCenterSpire) {
+            if (chapter < 3) {
+              showWhisper(chapter === 1 ? 'MELT ALL 6 COTTAGES FIRST!' : 'COLLECT ALL 6 AURORA NOTES FIRST!');
+              chime(330, 0.16, 0.08);
+            } else if (!lm.lit) {
+              ring2027Clocktower();
+            }
+          } else if (!lm.lit) {
+            awakenLandmark(lm);
+          }
+        }
+
+        if (lm.lit && lm.kineticPart) {
+          if (lm.isCenterSpire) lm.kineticPart.rotation.y += dt * 2.4;
+          else lm.kineticPart.rotation.z += dt * 1.7;
+        }
+      }
+
+      starOrbMesh.position.set(orb.x, -0.74, orb.z);
+      starOrbMesh.scale.setScalar(orb.dashT > 0 ? 1.28 : 1.0);
+      for (let i = orbTrail.length - 1; i > 0; i--) {
+        orbTrail[i].position.lerp(orbTrail[i - 1].position, 0.54);
+      }
+      orbTrail[0].position.set(orb.x, -0.74, orb.z);
+
+      // 320 Swirling Snowflakes
+      const tiltImpulseX = (tiltX - prevTiltX) / Math.max(0.001, dt);
+      const tiltImpulseZ = (tiltZ - prevTiltZ) / Math.max(0.001, dt);
+      const posAttr = snowGeo.getAttribute('position');
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        let sx = posAttr.getX(i), sy = posAttr.getY(i), sz = posAttr.getZ(i);
+        const v = snowVel[i];
+        v.vx += (-sz * 0.35 - tiltImpulseX * 1.4) * dt;
+        v.vz += (sx * 0.35 - tiltImpulseZ * 1.4) * dt;
+        v.vy += (Math.abs(tiltImpulseX) + Math.abs(tiltImpulseZ)) * 0.65 * dt - 0.55 * dt;
+        v.vx *= 0.985; v.vz *= 0.985;
+        v.vy = THREE.MathUtils.clamp(v.vy, -1.1, 2.2);
+        sx += v.vx * dt; sy += v.vy * dt; sz += v.vz * dt;
+        if (sy < -1.0 || Math.hypot(sx, sy - 0.2, sz) > GLOBE_R - 0.25) {
+          const ang = Math.random() * Math.PI * 2, rad = Math.random() * 2.9;
+          sx = Math.cos(ang) * rad; sz = Math.sin(ang) * rad;
+          sy = 1.8 + Math.random() * 1.9; v.vy = -0.4 - Math.random() * 0.45;
+        }
+        posAttr.setXYZ(i, sx, sy, sz);
+      }
+      posAttr.needsUpdate = true;
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.life += dt;
+        if (b.life >= b.maxLife) {
+          globePivot.remove(b.sp); b.sp.material.dispose(); bursts.splice(i, 1); continue;
+        }
+        b.vy -= 5.5 * dt;
+        b.sp.position.x += b.vx * dt; b.sp.position.y += b.vy * dt; b.sp.position.z += b.vz * dt;
+        b.sp.material.opacity = 1 - b.life / b.maxLife;
+      }
+
+      if (camShake > 0.01) {
+        camera.position.set((Math.random() - 0.5) * camShake, baseCamY + (Math.random() - 0.5) * camShake * 0.5, baseCamZ);
+        camera.lookAt(0, -0.35, 0);
+        camShake *= Math.pow(0.015, dt);
+      }
+
+      if (whisperTimer > 0) {
+        whisperTimer -= dt;
+        if (whisperTimer <= 0) whisperEl.classList.remove('show');
+      }
+
+      if (useBloom) composer.render();
+      else renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
