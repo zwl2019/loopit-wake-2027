@@ -492,9 +492,29 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preven
     plaqueRing.position.y = -2.52;
     globePivot.add(plaqueRing);
 
+    function makeSnowGroundTex() {
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+      const c = cv.getContext('2d');
+      const g = c.createRadialGradient(256, 256, 20, 256, 256, 256);
+      g.addColorStop(0, '#eef7ff'); g.addColorStop(0.68, '#d4e8fa'); g.addColorStop(1, '#a9d0f2');
+      c.fillStyle = g; c.fillRect(0, 0, 512, 512);
+      c.strokeStyle = 'rgba(255,255,255,0.68)'; c.lineWidth = 6;
+      for (let r = 68; r < 245; r += 44) {
+        c.beginPath(); c.arc(256, 256, r, 0, Math.PI * 2); c.stroke();
+      }
+      c.fillStyle = 'rgba(130, 195, 240, 0.35)';
+      c.beginPath(); c.ellipse(185, 320, 62, 34, -0.35, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(175, 160, 140, 0.48)';
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        c.beginPath(); c.arc(256 + Math.cos(a) * 142, 256 + Math.sin(a) * 142, 9, 0, Math.PI * 2); c.fill();
+      }
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      return tx;
+    }
     const snowBase = new THREE.Mesh(
       new THREE.CylinderGeometry(4.05, 3.55, 1.1, 40),
-      new THREE.MeshStandardMaterial({ color: '#dce9f8', roughness: 0.58, metalness: 0.06 })
+      new THREE.MeshStandardMaterial({ map: makeSnowGroundTex(), roughness: 0.55, metalness: 0.06 })
     );
     snowBase.position.y = -1.65;
     globePivot.add(snowBase);
@@ -559,6 +579,8 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preven
     ].forEach(([x, z, s]) => addSnowPine(x, z, s));
 
     // --- 7 Interactive Miniature Landmarks ---
+    
+
     const frostShellMatTemplate = new THREE.MeshPhysicalMaterial({
       color: '#8ae8ff', emissive: '#1d769e', emissiveIntensity: 0.32,
       roughness: 0.12, metalness: 0.1, transmission: 0.55, transparent: true, opacity: 0.72
@@ -862,7 +884,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preven
 
     function awakenLandmark(lm) {
       lm.lit = true;
-      lm.frostShell.visible = false;
+      lm.frostShell.visible = false; spawnIceBurst(lm.x, 0.55, lm.z, 1.0, 22);
       lm.winMat.color.set('#fff3bd');
       lm.winMat.emissive.set('#ffaa28');
       lm.winMat.emissiveIntensity = 1.85;
